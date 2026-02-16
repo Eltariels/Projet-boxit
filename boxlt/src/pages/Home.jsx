@@ -436,7 +436,7 @@ export default function Home() {
                             className="text-center font-bold text-sm md:text-base"
                             style={{ fontFamily: 'Bebas Neue', color: '#000131', letterSpacing: '0.05em' }}
                         >
-                            IMÈNE BENTIFRAQUINE
+                            IMÈNE BENTIFRAOUINE
                         </p>
                     </div>
 

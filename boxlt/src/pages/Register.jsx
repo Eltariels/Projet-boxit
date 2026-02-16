@@ -27,8 +27,8 @@ export default function Register() {
     return (
         <div className="bg-white min-h-screen flex items-center justify-center px-6 py-20 lg:py-0">
             <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&family=Bebas+Neue&display=swap');
-      `}</style>
+                @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&family=Bebas+Neue&display=swap');
+            `}</style>
 
             <div className="w-full max-w-2xl">
                 <div className="text-center mb-12">
