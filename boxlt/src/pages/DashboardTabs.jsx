@@ -1,5 +1,6 @@
-'use client';
+ 'use client';
 import { useState } from 'react';
+import GenerateQR from './GenerateQR';
 
 export default function DashboardTabs({ activeTab }) {
     const [profileData, setProfileData] = useState({
@@ -24,6 +25,88 @@ export default function DashboardTabs({ activeTab }) {
     });
 
     const [profileTab, setProfileTab] = useState('informations');
+    const [searchProject, setSearchProject] = useState('');
+    const [projects, setProjects] = useState([
+        {
+            id: 1,
+            name: 'Maison Bretagne',
+            code: 'QR-2667',
+            description: 'Paris 15 ème → Rennes, Bretagne',
+            startDate: '10/01/2026',
+            endDate: '15/02/2026',
+            cartons: 42,
+            objects: 270,
+            collaborators: 42,
+            progress: 65,
+            status: 'En cours'
+        },
+        {
+            id: 2,
+            name: 'Bureau Marseille',
+            code: 'QR-2615',
+            description: 'Marseille Centre → Aix-en-Provence',
+            startDate: '01/02/2026',
+            endDate: '28/02/2026',
+            cartons: 30,
+            objects: 180,
+            collaborators: 2,
+            progress: 100,
+            status: 'Terminé'
+        },
+        {
+            id: 3,
+            name: 'Appartement Lyon',
+            code: 'QR-2700',
+            description: 'Lyon 3 ème → Lyon 6 ème',
+            startDate: '01/12/2025',
+            endDate: '20/12/2025',
+            cartons: 30,
+            objects: 0,
+            collaborators: 2,
+            progress: 0,
+            status: 'Planifié'
+        }
+    ]);
+
+    const [searchCarton, setSearchCarton] = useState('');
+    const [cartons, setCartons] = useState([
+        { id: 'QR-2667', code: 'QR-2667', location: 'Chambre', status: 'En cours', items: 8 },
+        { id: 'QR-2668', code: 'QR-2668', location: 'Cuisine', status: 'Scellé', items: 30 },
+        { id: 'QR-2615', code: 'QR-2615', location: 'Garage', status: 'Vide', items: 12 },
+        { id: 'QR-2670', code: 'QR-2670', location: 'Salon', status: 'En cours', items: 8 },
+        { id: 'QR-2671', code: 'QR-2671', location: 'Cuisine', status: 'Scellé', items: 30 },
+        { id: 'QR-2620', code: 'QR-2620', location: 'Garage', status: 'Vide', items: 12 }
+    ]);
+
+    const createCarton = () => {
+        const code = window.prompt('Code du carton (ex: QR-2670)') || `QR-${Math.floor(2600 + Math.random() * 400)}`;
+        const location = window.prompt('Localisation (ex: Chambre)') || '';
+        const status = window.prompt('Statut (En cours|Scellé|Vide)') || 'En cours';
+        const items = parseInt(window.prompt("Nombre d'objets" ) || '0', 10) || 0;
+        const newCarton = { id: Date.now().toString(), code, location, status, items };
+        setCartons(prev => [newCarton, ...prev]);
+    };
+
+    const createProject = () => {
+        const name = window.prompt('Nom du projet (ex: Maison Bretagne)');
+        if (!name) return;
+        const code = window.prompt('Code du projet (ex: QR-2701)') || `QR-${Math.floor(2600 + Math.random() * 400)}`;
+        const desc = window.prompt('Description / Localisation (ex: Chambre)') || '';
+        const newProj = {
+            id: Date.now(),
+            name,
+            code,
+            description: desc,
+            startDate: '',
+            endDate: '',
+            cartons: 0,
+            objects: 0,
+            collaborators: 1,
+            progress: 0,
+            status: 'Planifié'
+        };
+        setProjects(prev => [newProj, ...prev]);
+    };
 
     const handleProfileChange = (e) => {
         const { name, value } = e.target;
@@ -316,27 +399,98 @@ export default function DashboardTabs({ activeTab }) {
 
     // Mes cartons Tab
     if (activeTab === 'mes-cartons') {
+        const total = cartons.length;
+        const scelles = cartons.filter(c => c.status === 'Scellé').length;
+        const enCours = cartons.filter(c => c.status === 'En cours').length;
+        const vides = cartons.filter(c => c.status === 'Vide').length;
+
         return (
             <div className="max-w-7xl">
-                <div className="mb-8">
-                    <h1
-                        className="text-4xl font-bold mb-2"
-                        style={{ fontFamily: 'Bebas Neue', color: '#000131', letterSpacing: '0.05em' }}
-                    >
-                        MES CARTONS
-                    </h1>
-                    <p
-                        className="text-gray-600"
-                        style={{ fontFamily: 'Outfit', fontWeight: 400 }}
-                    >
-                        Gérez tous vos cartons et objets
-                    </p>
+                <div className="mb-8 flex items-start justify-between">
+                    <div>
+                        <h1
+                            className="text-4xl font-bold mb-2"
+                            style={{ fontFamily: 'Bebas Neue', color: '#000131', letterSpacing: '0.05em' }}
+                        >
+                            MES CARTONS
+                        </h1>
+                        <p
+                            className="text-gray-600"
+                            style={{ fontFamily: 'Outfit', fontWeight: 400 }}
+                        >
+                            Gérez tous vos cartons de déménagement
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                        <input
+                            type="text"
+                            placeholder="Rechercher un carton..."
+                            value={searchCarton}
+                            onChange={(e) => setSearchCarton(e.target.value)}
+                            className="px-4 py-2 border border-gray-300 rounded-lg w-96"
+                            style={{ fontFamily: 'Outfit' }}
+                        />
+                        <button className="px-4 py-2 rounded-lg bg-white border" style={{ fontFamily: 'Outfit' }}>Filtrer</button>
+                        <button
+                            onClick={createCarton}
+                            className="px-4 py-2 rounded font-semibold"
+                            style={{ fontFamily: 'Outfit', backgroundColor: '#FFC709', color: '#000131' }}
+                        >
+                            + Nouveau carton
+                        </button>
+                    </div>
                 </div>
 
-                <div className="bg-white rounded-lg p-6 shadow-sm">
-                    <div className="text-center py-12 text-gray-600">
-                        <p style={{ fontFamily: 'Outfit' }}>Aucun carton pour le moment</p>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div className="bg-white rounded-lg p-6 shadow-sm">
+                        <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit' }}>Total</p>
+                        <p className="text-2xl font-bold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{total} cartons</p>
                     </div>
+
+                    <div className="bg-white rounded-lg p-6 shadow-sm">
+                        <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit' }}>Scellés</p>
+                        <p className="text-2xl font-bold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{scelles} cartons</p>
+                    </div>
+
+                    <div className="bg-white rounded-lg p-6 shadow-sm">
+                        <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit' }}>En cours</p>
+                        <p className="text-2xl font-bold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{enCours} cartons</p>
+                    </div>
+
+                    <div className="bg-white rounded-lg p-6 shadow-sm">
+                        <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit' }}>Vides</p>
+                        <p className="text-2xl font-bold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{vides} cartons</p>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {cartons
+                        .filter(c => c.code.toLowerCase().includes(searchCarton.toLowerCase()) || c.location.toLowerCase().includes(searchCarton.toLowerCase()))
+                        .map((c) => (
+                            <div key={c.id} className="bg-white rounded-lg p-6 shadow-sm">
+                                <div className="flex items-start justify-between">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-12 h-12 rounded p-2 flex items-center justify-center" style={{ backgroundColor: c.status === 'Scellé' ? '#ECFDF5' : c.status === 'En cours' ? '#F8FAFC' : '#F3F4F6' }}>
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A0E27" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 9h10M7 13h10M7 17h10" stroke="#0A0E27"></path></svg>
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-3">
+                                                <h4 className="font-semibold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{c.code}</h4>
+                                                <span className="text-sm px-2 py-1 rounded" style={{ backgroundColor: c.status === 'Scellé' ? '#ECFDF5' : c.status === 'En cours' ? '#EEF2FF' : '#F3F4F6', color: '#0A0E27' }}>{c.status}</span>
+                                            </div>
+                                            <p className="text-sm text-gray-500 mt-1" style={{ fontFamily: 'Outfit' }}> {c.location}</p>
+                                        </div>
+                                    </div>
+                                    <div className="text-sm text-gray-500">{c.items} items</div>
+                                </div>
+
+                                <div className="mt-6 flex gap-3">
+                                    <button className="flex-1 px-4 py-2 rounded border" style={{ fontFamily: 'Outfit' }}>Voir</button>
+                                    <button className="flex-1 px-4 py-2 rounded" style={{ fontFamily: 'Outfit', backgroundColor: '#0A0E27', color: 'white' }}>Modifier</button>
+                                </div>
+                            </div>
+                        ))}
                 </div>
             </div>
         );
@@ -346,56 +500,135 @@ export default function DashboardTabs({ activeTab }) {
     if (activeTab === 'projets') {
         return (
             <div className="max-w-7xl">
-                <div className="mb-8">
-                    <h1
-                        className="text-4xl font-bold mb-2"
-                        style={{ fontFamily: 'Bebas Neue', color: '#000131', letterSpacing: '0.05em' }}
-                    >
-                        PROJETS
-                    </h1>
-                    <p
-                        className="text-gray-600"
-                        style={{ fontFamily: 'Outfit', fontWeight: 400 }}
-                    >
-                        Créez et gérez vos projets de déménagement
-                    </p>
-                </div>
+                <div className="mb-8 flex items-start justify-between">
+                    <div>
+                        <h1
+                            className="text-4xl font-bold mb-2"
+                            style={{ fontFamily: 'Bebas Neue', color: '#000131', letterSpacing: '0.05em' }}
+                        >
+                            PROJETS
+                        </h1>
+                        <p
+                            className="text-gray-600"
+                            style={{ fontFamily: 'Outfit', fontWeight: 400 }}
+                        >
+                            Créez et gérez vos projets de déménagement
+                        </p>
+                    </div>
 
-                <div className="bg-white rounded-lg p-6 shadow-sm">
-                    <div className="text-center py-12 text-gray-600">
-                        <p style={{ fontFamily: 'Outfit' }}>Aucun projet créé</p>
+                    <div className="flex items-center gap-4">
+                        <input
+                            type="text"
+                            placeholder="Rechercher un projet..."
+                            value={searchProject}
+                            onChange={(e) => setSearchProject(e.target.value)}
+                            className="px-4 py-2 border border-gray-300 rounded-lg w-80"
+                            style={{ fontFamily: 'Outfit' }}
+                        />
+                        <button
+                            onClick={createProject}
+                            className="px-4 py-2 rounded font-semibold"
+                            style={{ fontFamily: 'Outfit', backgroundColor: '#FFC709', color: '#000131' }}
+                        >
+                            + Nouveau projet
+                        </button>
                     </div>
                 </div>
+
+                {(() => {
+                    const totalProjects = projects.length;
+                    const totalCartons = projects.reduce((s, p) => s + (p.cartons || 0), 0);
+                    const avgProgress = totalProjects ? Math.round(projects.reduce((s, p) => s + (p.progress || 0), 0) / totalProjects) : 0;
+                    const enCours = projects.filter(p => p.status === 'En cours').length;
+                    const termines = projects.filter(p => p.status === 'Terminé').length;
+                    const planifies = projects.filter(p => p.status === 'Planifié').length;
+                    return (
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                            <div className="bg-white rounded-lg p-6 shadow-sm">
+                                <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit' }}>Total projets</p>
+                                <p className="text-2xl font-bold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{totalProjects} projet{totalProjects>1? 's':''}</p>
+                            </div>
+
+                            <div className="bg-white rounded-lg p-6 shadow-sm">
+                                <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit' }}>En cours</p>
+                                <p className="text-2xl font-bold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{enCours} projet{enCours>1? 's':''}</p>
+                            </div>
+
+                            <div className="bg-white rounded-lg p-6 shadow-sm">
+                                <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit' }}>Terminés</p>
+                                <p className="text-2xl font-bold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{termines} projet{termines>1? 's':''}</p>
+                            </div>
+
+                            <div className="bg-white rounded-lg p-6 shadow-sm">
+                                <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit' }}>Planifiés</p>
+                                <p className="text-2xl font-bold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{planifies} projet{planifies>1? 's':''}</p>
+                            </div>
+                        </div>
+                    );
+                })()}
+
+                {projects.length === 0 ? (
+                    <div className="bg-white rounded-lg p-12 shadow-sm text-center">
+                        <h3 className="text-xl font-semibold mb-4" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>Aucun projet créé</h3>
+                        <p className="text-gray-600" style={{ fontFamily: 'Outfit' }}>Créez votre premier projet pour commencer à gérer vos cartons et inventaires.</p>
+                        <div className="mt-6">
+                            <button className="px-6 py-3 rounded font-semibold" style={{ fontFamily: 'Outfit', backgroundColor: '#FFC709', color: '#000131' }}>+ Nouveau projet</button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="space-y-6">
+                        {projects
+                            .filter(p => p.name.toLowerCase().includes(searchProject.toLowerCase()) || p.description.toLowerCase().includes(searchProject.toLowerCase()))
+                            .map((p) => (
+                                <div key={p.id} className="bg-white rounded-lg p-6 shadow-sm flex items-center justify-between">
+                                    <div className="flex-1 pr-6">
+                                        <div className="flex items-start justify-between">
+                                            <div>
+                                                <h4 className="text-xl font-semibold" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{p.name} <span className="text-sm ml-2 px-2 py-1 rounded" style={{ backgroundColor: p.status==='Terminé'? '#ECFDF5' : p.status==='En cours' ? '#F8FAFC' : '#FFF7ED', color: p.status==='Terminé'? '#059669' : '#0A0E27' }}>{p.status}</span></h4>
+                                                <p className="text-sm text-gray-500 mt-2" style={{ fontFamily: 'Outfit' }}>
+                                                    <svg className="inline mr-2" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="1.5" xmlns="http://www.w3.org/2000/svg"><path d="M3 8.5A9 9 0 1112 21"></path></svg>
+                                                    {p.startDate} - {p.endDate} • {p.description}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <button className="px-4 py-2 rounded border" style={{ fontFamily: 'Outfit' }}>Ouvrir</button>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-4 grid grid-cols-4 gap-4 text-sm text-gray-600" style={{ fontFamily: 'Outfit' }}>
+                                            <div>
+                                                <div className="text-xs text-gray-500">Cartons</div>
+                                                <div className="font-semibold text-base text-gray-900">{p.cartons}</div>
+                                            </div>
+                                            <div>
+                                                <div className="text-xs text-gray-500">Objets</div>
+                                                <div className="font-semibold text-base text-gray-900">{p.objects}</div>
+                                            </div>
+                                            <div>
+                                                <div className="text-xs text-gray-500">Collaborateurs</div>
+                                                <div className="font-semibold text-base text-gray-900">{p.collaborators}</div>
+                                            </div>
+                                            <div>
+                                                <div className="text-xs text-gray-500">Progression</div>
+                                                <div className="font-semibold text-base text-gray-900">{p.progress}%</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-4 h-2 bg-yellow-50 rounded-full overflow-hidden">
+                                            <div className="h-2 rounded-full" style={{ width: `${p.progress}%`, background: '#FACC15' }}></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                    </div>
+                )}
             </div>
         );
     }
 
     // Générer QR Codes Tab
     if (activeTab === 'generer-qr') {
-        return (
-            <div className="max-w-7xl">
-                <div className="mb-8">
-                    <h1
-                        className="text-4xl font-bold mb-2"
-                        style={{ fontFamily: 'Bebas Neue', color: '#000131', letterSpacing: '0.05em' }}
-                    >
-                        GÉNÉRER QR CODES
-                    </h1>
-                    <p
-                        className="text-gray-600"
-                        style={{ fontFamily: 'Outfit', fontWeight: 400 }}
-                    >
-                        Créez et imprimez vos codes QR
-                    </p>
-                </div>
-
-                <div className="bg-white rounded-lg p-6 shadow-sm">
-                    <div className="text-center py-12 text-gray-600">
-                        <p style={{ fontFamily: 'Outfit' }}>Sélectionnez un projet pour générer des codes QR</p>
-                    </div>
-                </div>
-            </div>
-        );
+        return <GenerateQR />;
     }
 
     // Mon Profil Tab
