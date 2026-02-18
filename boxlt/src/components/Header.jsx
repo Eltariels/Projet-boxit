@@ -5,17 +5,18 @@ export default function Header() {
     const [isOpen, setIsOpen] = useState(false);
 
     const navLinks = [
-        { name: 'Accueil', href: '/', isActive: true },
-        { name: 'Concept', href: '/concept' },
-        { name: 'Comment ça marche ?', href: '/how' },
-        { name: "L'Équipe", href: '/team' },
+        { name: 'Accueil', href: '#accueil' },
+        { name: 'Concept', href: '#concept' },
+        { name: 'Comment ça marche ?', href: '#comment-ca-marche' },
+        { name: "L'Équipe", href: '#equipe' },
     ];
 
     return (
-        <header className="bg-white border-b border-gray-200">
+        <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
             <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap');
         body, html { font-family: 'Outfit', sans-serif; }
+        html { scroll-behavior: smooth; }
       `}</style>
 
             <div className="max-w-7xl mx-auto px-6 lg:px-8">
@@ -35,16 +36,12 @@ export default function Header() {
                     </div>
 
                     {/* Desktop Navigation */}
-                    <nav className="hidden md:flex items-center gap-10">
+                    <nav className="hidden md:flex items-center gap-8">
                         {navLinks.map((link) => (
                             <a
                                 key={link.name}
                                 href={link.href}
-                                className={`text-sm font-normal transition ${
-                                    link.isActive
-                                        ? 'text-yellow-400'
-                                        : 'text-gray-900 hover:text-gray-700'
-                                }`}
+                                className="text-sm font-normal text-gray-900 hover:text-yellow-400 transition"
                                 style={{ fontFamily: 'Outfit' }}
                             >
                                 {link.name}
@@ -62,17 +59,19 @@ export default function Header() {
                                 Connexion
                             </button>
                         </Link>
-                        <button
-                            className="px-5 py-2 text-sm font-normal text-white rounded transition"
-                            style={{
-                                fontFamily: 'Outfit',
-                                backgroundColor: '#000131'
-                            }}
-                            onMouseEnter={(e) => e.target.style.backgroundColor = '#1a003d'}
-                            onMouseLeave={(e) => e.target.style.backgroundColor = '#000131'}
-                        >
-                            S'inscrire
-                        </button>
+                        <Link to="/register">
+                            <button
+                                className="px-5 py-2 text-sm font-normal text-white rounded transition"
+                                style={{
+                                    fontFamily: 'Outfit',
+                                    backgroundColor: '#000131'
+                                }}
+                                onMouseEnter={(e) => e.target.style.backgroundColor = '#1a003d'}
+                                onMouseLeave={(e) => e.target.style.backgroundColor = '#000131'}
+                            >
+                                S'inscrire
+                            </button>
+                        </Link>
                     </div>
 
                     {/* Mobile menu button */}
@@ -104,32 +103,33 @@ export default function Header() {
                                 <a
                                     key={link.name}
                                     href={link.href}
-                                    className={`text-sm font-normal transition ${
-                                        link.isActive
-                                            ? 'text-yellow-400'
-                                            : 'text-gray-900 hover:text-gray-700'
-                                    }`}
+                                    onClick={() => setIsOpen(false)}
+                                    className="text-sm font-normal text-gray-900 hover:text-yellow-400 transition"
                                     style={{ fontFamily: 'Outfit' }}
                                 >
                                     {link.name}
                                 </a>
                             ))}
                             <div className="flex gap-2 pt-4 border-t border-gray-200">
-                                <button
-                                    className="flex-1 px-4 py-2 text-sm font-normal text-gray-900 border border-gray-900 rounded"
-                                    style={{ fontFamily: 'Outfit' }}
-                                >
-                                    Connexion
-                                </button>
-                                <button
-                                    className="flex-1 px-4 py-2 text-sm font-normal text-white rounded"
-                                    style={{
-                                        fontFamily: 'Outfit',
-                                        backgroundColor: '#000131'
-                                    }}
-                                >
-                                    S'inscrire
-                                </button>
+                                <Link to="/login" className="flex-1">
+                                    <button
+                                        className="w-full px-4 py-2 text-sm font-normal text-gray-900 border border-gray-900 rounded"
+                                        style={{ fontFamily: 'Outfit' }}
+                                    >
+                                        Connexion
+                                    </button>
+                                </Link>
+                                <Link to="/register" className="flex-1">
+                                    <button
+                                        className="w-full px-4 py-2 text-sm font-normal text-white rounded"
+                                        style={{
+                                            fontFamily: 'Outfit',
+                                            backgroundColor: '#000131'
+                                        }}
+                                    >
+                                        S'inscrire
+                                    </button>
+                                </Link>
                             </div>
                         </nav>
                     </div>
