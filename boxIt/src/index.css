@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ═══════════════════════════════════
+   KEYFRAMES
+═══════════════════════════════════ */
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.93); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes progressFill {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1;   transform: scale(1); }
+  50%       { opacity: 0.45; transform: scale(0.7); }
+}
+
+@keyframes floatBadge {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-3px); }
+}
+
+/* ═══════════════════════════════════
+   UTILITY ANIMATION CLASSES
+═══════════════════════════════════ */
+
+.anim-fade-in-up {
+  animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-fade-in {
+  animation: fadeIn 0.35s ease both;
+}
+
+.anim-scale-in {
+  animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.anim-slide-left {
+  animation: slideInLeft 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered delays for cards */
+.anim-d0  { animation-delay: 0ms; }
+.anim-d1  { animation-delay: 60ms; }
+.anim-d2  { animation-delay: 120ms; }
+.anim-d3  { animation-delay: 180ms; }
+.anim-d4  { animation-delay: 240ms; }
+.anim-d5  { animation-delay: 300ms; }
+.anim-d6  { animation-delay: 360ms; }
+
+/* Progress bar fill */
+.anim-progress {
+  transform-origin: left center;
+  animation: progressFill 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+/* Pulsing dot */
+.anim-pulse-dot {
+  animation: pulseDot 2.2s ease-in-out infinite;
+}
+
+/* Floating badge */
+.anim-float {
+  animation: floatBadge 3s ease-in-out infinite;
+}
+
+/* Card hover lift */
+.card-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 1, 49, 0.10);
+}
+
+/* Nav item active indicator */
+.nav-active-bar {
+  position: relative;
+  overflow: hidden;
+}
+.nav-active-bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  height: 60%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: #FFC709;
+  animation: slideInLeft 0.25s ease both;
+}
