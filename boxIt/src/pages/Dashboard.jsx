@@ -1,12 +1,45 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardTabs from './DashboardTabs';
+import { supabase } from '../../utils/supabase.ts';
 
 export default function Dashboard() {
     const [activeTab, setActiveTab] = useState('tableau-de-bord');
     const [showLogout, setShowLogout] = useState(false);
+    const [profile, setProfile] = useState(null);
     const navigate = useNavigate();
+
+    useEffect(() => {
+        const fetchProfile = async () => {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) { navigate('/login'); return; }
+
+            const { data } = await supabase
+                .from('profiles')
+                .select('full_name, email')
+                .eq('id', user.id)
+                .single();
+
+            setProfile(data);
+        };
+        fetchProfile();
+    }, []);
+
+    const getInitials = (fullName) => {
+        if (!fullName) return '?';
+        return fullName
+            .split(' ')
+            .filter(Boolean)
+            .map(w => w[0].toUpperCase())
+            .slice(0, 2)
+            .join('');
+    };
+
+    const handleLogout = async () => {
+        await supabase.auth.signOut();
+        navigate('/login');
+    };
 
     return (
         <div className="bg-gray-100 min-h-screen flex">
@@ -64,11 +97,11 @@ export default function Dashboard() {
                 <div className="absolute bottom-6 left-6 right-6 flex items-center gap-3 p-3 rounded-xl anim-fade-in-up anim-d4" style={{ backgroundColor: '#FFC709' }}>
                     {/* Avatar */}
                     <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#000131', fontSize: '12px', fontWeight: 700, color: '#FFC709' }}>
-                        JD
+                        {getInitials(profile?.full_name)}
                     </div>
                     {/* Nom */}
                     <p className="flex-1 truncate" style={{ fontFamily: 'Outfit', color: '#000131', fontWeight: 600, fontSize: '13px' }}>
-                        JÉRÉMY DUC
+                        {profile?.full_name?.toUpperCase() ?? '…'}
                     </p>
                     {/* Bouton quitter */}
                     <button
@@ -101,7 +134,6 @@ export default function Dashboard() {
                         className="bg-white rounded-2xl p-8 shadow-2xl w-full max-w-sm mx-4 anim-scale-in"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        {/* Icône */}
                         <div className="flex justify-center mb-5">
                             <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(0,1,49,0.06)' }}>
                                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#000131" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -128,7 +160,7 @@ export default function Dashboard() {
                                 Annuler
                             </button>
                             <button
-                                onClick={() => navigate('/')}
+                                onClick={handleLogout}
                                 className="flex-1 py-2.5 rounded-lg text-sm font-semibold transition hover:opacity-90"
                                 style={{ fontFamily: 'Outfit', backgroundColor: '#000131', color: 'white' }}
                             >

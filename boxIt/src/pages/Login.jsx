@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../../utils/supabase.ts';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -8,13 +9,43 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
-    const handleLogin = (e) => {
+    const [error, setError] = useState('');
+    const [resetSent, setResetSent] = useState(false);
+
+    const handleLogin = async (e) => {
         e.preventDefault();
         setLoading(true);
-        setTimeout(() => {
-            setLoading(false);
-            navigate('/dashboard');
-        }, 1200);
+        setError('');
+
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+        });
+
+        setLoading(false);
+
+        if (signInError) {
+            setError('Email ou mot de passe incorrect.');
+            return;
+        }
+
+        navigate('/dashboard');
+    };
+
+    const handleForgotPassword = async () => {
+        if (!email) {
+            setError('Entrez votre email pour réinitialiser le mot de passe.');
+            return;
+        }
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (resetError) {
+            setError(resetError.message);
+        } else {
+            setResetSent(true);
+            setError('');
+        }
     };
 
     return (
@@ -124,9 +155,9 @@ export default function Login() {
             >
                 {/* Cercle décoratif en fond */}
                 <div className="absolute top-[-80px] right-[-80px] w-72 h-72 rounded-full opacity-10 spin-slow"
-                    style={{ border: '40px solid #FFC709' }} />
+                     style={{ border: '40px solid #FFC709' }} />
                 <div className="absolute bottom-[-60px] left-[-60px] w-52 h-52 rounded-full opacity-5"
-                    style={{ border: '30px solid #FFC709' }} />
+                     style={{ border: '30px solid #FFC709' }} />
 
                 {/* Boîtes flottantes */}
                 <div className="absolute top-24 left-10 box-a opacity-20">
@@ -201,6 +232,20 @@ export default function Login() {
                         </p>
                     </div>
 
+                    {/* Alertes */}
+                    {error && (
+                        <div className="mb-5 px-4 py-3 rounded-lg text-sm"
+                             style={{ backgroundColor: '#FEE2E2', color: '#DC2626', fontFamily: 'Outfit', border: '1px solid #FECACA' }}>
+                            {error}
+                        </div>
+                    )}
+                    {resetSent && (
+                        <div className="mb-5 px-4 py-3 rounded-lg text-sm"
+                             style={{ backgroundColor: '#D1FAE5', color: '#059669', fontFamily: 'Outfit', border: '1px solid #A7F3D0' }}>
+                            Email de réinitialisation envoyé ! Vérifiez votre boîte mail.
+                        </div>
+                    )}
+
                     {/* Form */}
                     <form onSubmit={handleLogin} className="space-y-5">
                         <div className="field-anim d2">
@@ -218,7 +263,7 @@ export default function Login() {
                         <div className="field-anim d3">
                             <div className="flex justify-between items-center mb-1.5">
                                 <label className="block text-sm font-semibold" style={{ fontFamily: 'Outfit', color: '#000131' }}>Mot de passe</label>
-                                <span className="text-xs cursor-pointer" style={{ fontFamily: 'Outfit', color: '#FFC709', fontWeight: 600 }}>Mot de passe oublié ?</span>
+                                <span onClick={handleForgotPassword} className="text-xs cursor-pointer" style={{ fontFamily: 'Outfit', color: '#FFC709', fontWeight: 600 }}>Mot de passe oublié ?</span>
                             </div>
                             <input
                                 type="password"

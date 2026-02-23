@@ -1,10 +1,16 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import GenerateQR from './GenerateQR';
+import { supabase } from '../../utils/supabase.ts';
 
 /* ─── Helpers ─── */
 const inputCls = "w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-yellow-400 transition bg-white";
 const inputStyle = { fontFamily: 'Outfit', fontSize: '14px' };
+
+const getInitials = (fullName) => {
+    if (!fullName) return '?';
+    return fullName.split(' ').filter(Boolean).map(w => w[0].toUpperCase()).slice(0, 2).join('');
+};
 
 function Field({ label, children }) {
     return (
@@ -53,8 +59,35 @@ const fictiveObjects = {
 ═══════════════════════════════════════════════════════════ */
 export default function DashboardTabs({ activeTab, setActiveTab }) {
 
-    /* ── Profil ── */
-    const [profileData, setProfileData] = useState({ firstName: 'Jérémy', lastName: 'Duc', email: 'jeremy.duc@escen.fr', phone: '+33 6 12 34 56 78', address: 'Paris, France' });
+    /* ── Profil Supabase ── */
+    const [profile, setProfile] = useState(null);
+
+    useEffect(() => {
+        const fetchProfile = async () => {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return;
+            const { data } = await supabase
+                .from('profiles')
+                .select('full_name, email')
+                .eq('id', user.id)
+                .single();
+            if (data) {
+                setProfile(data);
+                // Pré-remplir le formulaire profil avec les vraies données
+                const parts = (data.full_name || '').split(' ');
+                setProfileData(prev => ({
+                    ...prev,
+                    firstName: parts[0] || '',
+                    lastName: parts.slice(1).join(' ') || '',
+                    email: data.email || '',
+                }));
+            }
+        };
+        fetchProfile();
+    }, []);
+
+    /* ── Profil form ── */
+    const [profileData, setProfileData] = useState({ firstName: '', lastName: '', email: '', phone: '', address: '' });
     const [securityData, setSecurityData] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
     const [preferences, setPreferences] = useState({ emailNotifications: true, newBoxNotifications: true, newsletter: false, language: 'Français' });
     const [profileTab, setProfileTab] = useState('informations');
@@ -80,43 +113,24 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
     const [activeFilters, setActiveFilters] = useState({ statuts: [], location: '' });
 
     /* ════ ÉTATS MODALES ════ */
-
-    /* Nouveau carton */
     const [showCartonModal, setShowCartonModal] = useState(false);
     const [cartonForm, setCartonForm] = useState({ location: '', status: 'En cours', items: '' });
-
-    /* Nouveau projet */
     const [showProjetModal, setShowProjetModal] = useState(false);
     const [projetForm, setProjetForm] = useState({ name: '', description: '', startDate: '', endDate: '', status: 'Planifié' });
-
-    /* Inviter */
     const [showInviterModal, setShowInviterModal] = useState(false);
     const [inviteForm, setInviteForm] = useState({ email: '', role: 'Collaborateur', message: '' });
     const [inviteSent, setInviteSent] = useState(false);
-
-    /* Filtrer cartons */
     const [showFiltrerModal, setShowFiltrerModal] = useState(false);
     const [filterDraft, setFilterDraft] = useState({ statuts: [], location: '' });
-
-    /* Voir carton */
     const [voirCarton, setVoirCarton] = useState(null);
-
-    /* Modifier carton */
     const [modifCarton, setModifCarton] = useState(null);
     const [editCartonForm, setEditCartonForm] = useState({ location: '', status: '', items: '' });
-
-    /* Ouvrir projet */
     const [ouvrirProjet, setOuvrirProjet] = useState(null);
-
-    /* Changer photo */
     const [showPhotoModal, setShowPhotoModal] = useState(false);
-
-    /* Supprimer compte */
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deleteConfirm, setDeleteConfirm] = useState('');
 
     /* ════ HANDLERS ════ */
-
     const submitCarton = () => {
         if (!cartonForm.location.trim()) return;
         const code = `QR-${2600 + cartons.length}`;
@@ -159,6 +173,11 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
     const handleSecurityChange = (e) => setSecurityData(prev => ({ ...prev, [e.target.name]: e.target.value }));
     const handlePreferencesChange = (e) => { const { name, checked, value } = e.target; setPreferences(prev => ({ ...prev, [name]: name === 'language' ? value : checked })); };
 
+    /* Nom affiché */
+    const displayName = profile?.full_name || '…';
+    const displayEmail = profile?.email || '…';
+    const displayInitials = getInitials(profile?.full_name);
+
     /* ════════════════════════════════════════════════════════
        JSX
     ════════════════════════════════════════════════════════ */
@@ -171,7 +190,9 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
                         <h1 className="text-4xl font-bold mb-2" style={{ fontFamily: 'Bebas Neue', color: '#000131', letterSpacing: '0.05em' }}>TABLEAU DE BORD</h1>
                         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                             <div>
-                                <p className="text-xl font-semibold mb-1" style={{ fontFamily: 'Outfit', color: '#000131' }}>Bonjour, Jérémy Duc !</p>
+                                <p className="text-xl font-semibold mb-1" style={{ fontFamily: 'Outfit', color: '#000131' }}>
+                                    Bonjour, {displayName} !
+                                </p>
                                 <p className="text-gray-600 text-sm" style={{ fontFamily: 'Outfit', fontWeight: 400 }}>Voici l'avancement de vos projets</p>
                             </div>
                             <div className="flex gap-3 mt-4 md:mt-0">
@@ -265,7 +286,7 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
                                 <button
                                     onClick={() => { setFilterDraft(activeFilters); setShowFiltrerModal(true); }}
                                     className="flex items-center gap-2 px-4 py-2 rounded-lg border transition hover:bg-gray-50"
-                                    style={{ fontFamily: 'Outfit', borderColor: hasFilters ? '#FFC709' : '#D1D5DB', color: hasFilters ? '#000131' : '#000131', backgroundColor: hasFilters ? 'rgba(255,199,9,0.08)' : 'white' }}
+                                    style={{ fontFamily: 'Outfit', borderColor: hasFilters ? '#FFC709' : '#D1D5DB', color: '#000131', backgroundColor: hasFilters ? 'rgba(255,199,9,0.08)' : 'white' }}
                                 >
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
                                     Filtrer {hasFilters && <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: '#FFC709' }}></span>}
@@ -397,9 +418,11 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
                     </div>
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                         <div className="bg-white rounded-xl p-8 text-center shadow-sm">
-                            <div className="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: '#FFC709', fontSize: '32px', fontWeight: 'bold', color: '#000131' }}>JD</div>
-                            <h2 className="text-xl font-bold mb-1" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>Jérémy Duc</h2>
-                            <p className="text-gray-500 text-sm mb-6" style={{ fontFamily: 'Outfit' }}>jeremy.duc@escen.fr</p>
+                            <div className="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: '#FFC709', fontSize: '32px', fontWeight: 'bold', color: '#000131' }}>
+                                {displayInitials}
+                            </div>
+                            <h2 className="text-xl font-bold mb-1" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>{displayName}</h2>
+                            <p className="text-gray-500 text-sm mb-6" style={{ fontFamily: 'Outfit' }}>{displayEmail}</p>
                             <button onClick={() => setShowPhotoModal(true)} className="w-full py-2.5 rounded-lg font-semibold transition hover:opacity-90" style={{ fontFamily: 'Outfit', backgroundColor: '#FFC709', color: '#000131' }}>Changer la photo</button>
                             <div className="mt-8 pt-6 border-t border-gray-100 text-left">
                                 <h3 className="font-bold mb-4" style={{ fontFamily: 'Bebas Neue', color: '#000131' }}>Statistiques</h3>
@@ -486,7 +509,7 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
             {showCartonModal && (
                 <ModalShell onClose={() => setShowCartonModal(false)}>
                     <ModalHeader title="NOUVEAU CARTON" onClose={() => setShowCartonModal(false)}
-                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000131" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>}
+                                 icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000131" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>}
                     />
                     <div className="px-7 py-6 space-y-4">
                         <Field label="Localisation *"><input autoFocus type="text" placeholder="ex: Chambre, Salon, Cuisine..." value={cartonForm.location} onChange={(e) => setCartonForm(f => ({ ...f, location: e.target.value }))} className={inputCls} style={inputStyle} /></Field>
@@ -505,8 +528,8 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
             {showProjetModal && (
                 <ModalShell onClose={() => setShowProjetModal(false)} width="max-w-lg">
                     <ModalHeader title="NOUVEAU PROJET" iconBg="#000131"
-                        onClose={() => setShowProjetModal(false)}
-                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC709" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>}
+                                 onClose={() => setShowProjetModal(false)}
+                                 icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC709" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>}
                     />
                     <div className="px-7 py-6 space-y-4">
                         <Field label="Nom du projet *"><input autoFocus type="text" placeholder="ex: Maison Bretagne" value={projetForm.name} onChange={(e) => setProjetForm(f => ({ ...f, name: e.target.value }))} className={inputCls} style={inputStyle} /></Field>
@@ -529,8 +552,8 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
             {showInviterModal && (
                 <ModalShell onClose={() => setShowInviterModal(false)}>
                     <ModalHeader title="INVITER UN COLLABORATEUR" iconBg="#000131"
-                        onClose={() => setShowInviterModal(false)}
-                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC709" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>}
+                                 onClose={() => setShowInviterModal(false)}
+                                 icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC709" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>}
                     />
                     {inviteSent ? (
                         <div className="px-7 py-12 text-center">
@@ -546,9 +569,7 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
                                 <Field label="Email du collaborateur *"><input autoFocus type="email" placeholder="prenom.nom@email.com" value={inviteForm.email} onChange={(e) => setInviteForm(f => ({ ...f, email: e.target.value }))} className={inputCls} style={inputStyle} /></Field>
                                 <Field label="Rôle">
                                     <select value={inviteForm.role} onChange={(e) => setInviteForm(f => ({ ...f, role: e.target.value }))} className={inputCls} style={inputStyle}>
-                                        <option>Collaborateur</option>
-                                        <option>Administrateur</option>
-                                        <option>Lecteur</option>
+                                        <option>Collaborateur</option><option>Administrateur</option><option>Lecteur</option>
                                     </select>
                                 </Field>
                                 <Field label="Message (optionnel)">
@@ -568,8 +589,8 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
             {showFiltrerModal && (
                 <ModalShell onClose={() => setShowFiltrerModal(false)}>
                     <ModalHeader title="FILTRER LES CARTONS"
-                        onClose={() => setShowFiltrerModal(false)}
-                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000131" strokeWidth="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>}
+                                 onClose={() => setShowFiltrerModal(false)}
+                                 icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000131" strokeWidth="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>}
                     />
                     <div className="px-7 py-6 space-y-6">
                         <div>
@@ -579,8 +600,8 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
                                     const active = filterDraft.statuts.includes(s);
                                     return (
                                         <button key={s} onClick={() => setFilterDraft(f => ({ ...f, statuts: active ? f.statuts.filter(x => x !== s) : [...f.statuts, s] }))}
-                                            className="px-4 py-2 rounded-full text-sm font-semibold border transition"
-                                            style={{ fontFamily: 'Outfit', backgroundColor: active ? '#FFC709' : 'white', color: '#000131', borderColor: active ? '#FFC709' : '#E5E7EB' }}>
+                                                className="px-4 py-2 rounded-full text-sm font-semibold border transition"
+                                                style={{ fontFamily: 'Outfit', backgroundColor: active ? '#FFC709' : 'white', color: '#000131', borderColor: active ? '#FFC709' : '#E5E7EB' }}>
                                             {s}
                                         </button>
                                     );
@@ -602,8 +623,8 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
             {voirCarton && (
                 <ModalShell onClose={() => setVoirCarton(null)}>
                     <ModalHeader title={voirCarton.code} iconBg={voirCarton.status === 'Scellé' ? '#ECFDF5' : voirCarton.status === 'En cours' ? '#EEF2FF' : '#F3F4F6'}
-                        onClose={() => setVoirCarton(null)}
-                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A0E27" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>}
+                                 onClose={() => setVoirCarton(null)}
+                                 icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A0E27" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>}
                     />
                     <div className="px-7 py-6">
                         <div className="grid grid-cols-3 gap-4 mb-6">
@@ -635,8 +656,8 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
             {modifCarton && (
                 <ModalShell onClose={() => setModifCarton(null)}>
                     <ModalHeader title={`MODIFIER ${modifCarton.code}`} iconBg="#0A0E27"
-                        onClose={() => setModifCarton(null)}
-                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC709" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>}
+                                 onClose={() => setModifCarton(null)}
+                                 icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC709" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>}
                     />
                     <div className="px-7 py-6 space-y-4">
                         <Field label="Localisation"><input type="text" value={editCartonForm.location} onChange={(e) => setEditCartonForm(f => ({ ...f, location: e.target.value }))} className={inputCls} style={inputStyle} /></Field>
@@ -654,8 +675,8 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
             {ouvrirProjet && (
                 <ModalShell onClose={() => setOuvrirProjet(null)} width="max-w-lg">
                     <ModalHeader title={ouvrirProjet.name} iconBg="#000131"
-                        onClose={() => setOuvrirProjet(null)}
-                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC709" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>}
+                                 onClose={() => setOuvrirProjet(null)}
+                                 icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC709" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>}
                     />
                     <div className="px-7 py-6">
                         <div className="flex items-center gap-2 mb-5">
@@ -695,8 +716,8 @@ export default function DashboardTabs({ activeTab, setActiveTab }) {
             {showPhotoModal && (
                 <ModalShell onClose={() => setShowPhotoModal(false)}>
                     <ModalHeader title="CHANGER LA PHOTO"
-                        onClose={() => setShowPhotoModal(false)}
-                        icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000131" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>}
+                                 onClose={() => setShowPhotoModal(false)}
+                                 icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000131" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>}
                     />
                     <div className="px-7 py-6">
                         <label className="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-yellow-400 hover:bg-yellow-50 transition group">

@@ -1,9 +1,10 @@
 'use client';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../../utils/supabase.ts';
 
 export default function Register() {
-    const [formData, setFormData] = useState({ firstName: '', lastName: '', email: '', password: '', confirmPassword: '' });
+    const [formData, setFormData] = useState({ fullName: '', email: '', password: '', confirmPassword: '' });
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -12,10 +13,64 @@ export default function Register() {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e) => {
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        if (formData.password !== formData.confirmPassword) return;
+
         setLoading(true);
-        setTimeout(() => { setLoading(false); navigate('/dashboard'); }, 1200);
+        setError('');
+        setSuccess('');
+
+        const { data, error: signUpError } = await supabase.auth.signUp({
+            email: formData.email,
+            password: formData.password,
+            options: {
+                data: {
+                    full_name: formData.fullName,
+                },
+            },
+        });
+
+        if (signUpError) {
+            setLoading(false);
+            setError(signUpError.message);
+            return;
+        }
+
+        // Compte déjà existant
+        if (data?.user?.identities?.length === 0) {
+            setLoading(false);
+            setError('Un compte existe déjà avec cet email.');
+            return;
+        }
+
+        // Insérer le profil dans la table profiles
+        if (data?.user) {
+            const { error: profileError } = await supabase
+                .from('profiles')
+                .insert({
+                    id: data.user.id,
+                    email: formData.email,
+                    full_name: formData.fullName,
+                });
+
+            if (profileError) {
+                console.error('Erreur création profil:', profileError.message);
+            }
+        }
+
+        setLoading(false);
+
+        if (data?.session) {
+            // Connexion automatique (confirmation email désactivée)
+            navigate('/dashboard');
+        } else {
+            // Confirmation email activée
+            setSuccess('Compte créé ! Vérifiez votre email pour confirmer votre inscription.');
+        }
     };
 
     const strength = (() => {
@@ -148,9 +203,9 @@ export default function Register() {
             >
                 {/* Décors */}
                 <div className="absolute top-[-80px] right-[-80px] w-72 h-72 rounded-full opacity-20 spin-slow"
-                    style={{ border: '40px solid #000131' }} />
+                     style={{ border: '40px solid #000131' }} />
                 <div className="absolute bottom-[-60px] left-[-60px] w-52 h-52 rounded-full opacity-10"
-                    style={{ border: '30px solid #000131' }} />
+                     style={{ border: '30px solid #000131' }} />
 
                 {/* Boîtes flottantes */}
                 <div className="absolute top-20 left-8 box-a opacity-25">
@@ -190,7 +245,7 @@ export default function Register() {
                         {[['Créez votre compte', '1'], ['Ajoutez vos cartons', '2'], ['Scannez & collaborez', '3']].map(([label, num]) => (
                             <div key={num} className="flex items-center gap-3">
                                 <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold"
-                                    style={{ backgroundColor: '#000131', color: '#FFC709', fontFamily: 'Outfit' }}>
+                                     style={{ backgroundColor: '#000131', color: '#FFC709', fontFamily: 'Outfit' }}>
                                     {num}
                                 </div>
                                 <span className="text-sm font-semibold" style={{ fontFamily: 'Outfit', color: '#000131' }}>{label}</span>
@@ -222,18 +277,26 @@ export default function Register() {
                         </p>
                     </div>
 
+                    {/* Alertes */}
+                    {error && (
+                        <div className="mb-4 px-4 py-3 rounded-lg text-sm field-anim d1"
+                             style={{ backgroundColor: '#FEE2E2', color: '#DC2626', fontFamily: 'Outfit', border: '1px solid #FECACA' }}>
+                            {error}
+                        </div>
+                    )}
+                    {success && (
+                        <div className="mb-4 px-4 py-3 rounded-lg text-sm field-anim d1"
+                             style={{ backgroundColor: '#D1FAE5', color: '#059669', fontFamily: 'Outfit', border: '1px solid #A7F3D0' }}>
+                            {success}
+                        </div>
+                    )}
+
                     {/* Form */}
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        {/* Nom / Prénom */}
-                        <div className="grid grid-cols-2 gap-4 field-anim d2">
-                            <div>
-                                <label className="block text-sm font-semibold mb-1.5" style={{ fontFamily: 'Outfit', color: '#000131' }}>Nom</label>
-                                <input type="text" name="firstName" placeholder="Nom" value={formData.firstName} onChange={handleChange} className="auth-input" required />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-semibold mb-1.5" style={{ fontFamily: 'Outfit', color: '#000131' }}>Prénom</label>
-                                <input type="text" name="lastName" placeholder="Prénom" value={formData.lastName} onChange={handleChange} className="auth-input" required />
-                            </div>
+                        {/* Nom complet */}
+                        <div className="field-anim d2">
+                            <label className="block text-sm font-semibold mb-1.5" style={{ fontFamily: 'Outfit', color: '#000131' }}>Nom complet</label>
+                            <input type="text" name="fullName" placeholder="Prénom Nom" value={formData.fullName} onChange={handleChange} className="auth-input" required />
                         </div>
 
                         {/* Email */}
@@ -252,7 +315,7 @@ export default function Register() {
                                     <div className="flex gap-1 mb-1">
                                         {[1, 2, 3, 4].map(i => (
                                             <div key={i} className="flex-1 h-1 rounded-full transition-all duration-400"
-                                                style={{ backgroundColor: i <= strength ? strengthColor : '#E5E7EB' }} />
+                                                 style={{ backgroundColor: i <= strength ? strengthColor : '#E5E7EB' }} />
                                         ))}
                                     </div>
                                     <span className="text-xs font-semibold" style={{ fontFamily: 'Outfit', color: strengthColor }}>{strengthLabel}</span>
